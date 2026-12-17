@@ -9,10 +9,12 @@ API_FILE_PATH = BASE_PATH / "api"
 
 def main():
     df = get_data_gsheet(
-        id="1t1HMPbEw2gjQkB07qmJPLMS-ffvGhi3s",
-        gid="1445131201"
+        id="1y3D3eOTEq_ezCyZG7OkW2H9Gxs3uvyNB",
+        gid="1449379625"
     )
 
-    db_import(df, "new_loc_data", "wh") 
+    db_import(df, "mt_loc_data", "wh") 
     return df
+
 main()
+
