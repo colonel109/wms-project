@@ -6,6 +6,9 @@ from src.db_connector import db_import
 BASE_PATH = Path().cwd()
 API_FILE_PATH = BASE_PATH / "api"
 
+GSHEET_LINK = {
+    
+}
 
 def main():
     df = get_data_gsheet(
