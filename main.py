@@ -3,6 +3,8 @@ from pathlib import Path
 import psycopg2
 from sqlalchemy import create_engine
 import re, questionary
+from openpyxl import load_workbook
+from openpyxl.utils.dataframe import dataframe_to_rows
 
 
 conn = create_engine("postgresql+psycopg2://postgres:daesang2026@10.15.7.59/daesang_db_main")
@@ -17,6 +19,9 @@ psyconn = psycopg2.connect(
 BASE_PATH= Path().cwd() 
 UD_FILE_PATH=BASE_PATH / "data" / "update_from_file"
 UD_SAP_PATH=BASE_PATH / "data" / "update_from_sap"
+SQLS_STMT_PATH = BASE_PATH / "sqls"
+TEMPALTE_PATH = BASE_PATH / "templates"
+
 
 def create_path(path_to_check: list):
     for path in path_to_check:
@@ -119,10 +124,20 @@ def update_from_file():
         sql_path= BASE_PATH / "sqls" / "insert_info_from_file.sql"
     )
 
-def fetch_data(sql:str, con):
-    with con.cursor() as cur:
-        cur.execute(sql)
+def fetch_data(sql:str):
+    sql_stmt = Path(sql).read_text(encoding="utf-8")
+    conn = psycopg2.connect(
+        database = "daesang_db_main",
+        user = "postgres",
+        password = "daesang2026",
+        host = "10.15.7.59"
+    )
+    with conn.cursor() as cur:
+        cur.execute(sql_stmt)
         df = pd.DataFrame(cur.fetchall(), columns=[c[0] for c in cur.description])
+
+    cur.close()
+    conn.close()
 
     return df
 
@@ -222,6 +237,48 @@ def batch_create_terrirory():
     df.to_excel("test.xlsx")
     
 
+def write_to_template(template_path, df, columns_mapping:dict, startrow):
+
+    wb = load_workbook(template_path)
+    ws = wb["Sheet1"]
+
+    start_row = startrow
+
+    ws.delete_rows(start_row, ws.max_row - 1)
+
+    for column, excel_column in columns_mapping.items():
+        for row_idx, value in enumerate(df[column], start=start_row):
+            ws[f"{excel_column}{row_idx}"] = value
+
+    wb.save(template_path)
+    return
+
+def write_customer_template():
+    columns_mapping = {
+        "storerkey": "A",
+        "company": "B",
+        "groupcode": "C",
+        "address1": "D",
+        "shipcode": "H",
+        "destcode": "I",
+        "destname": "J",
+        "address": "K",
+        "ward": "N",
+        "district": "O",
+        "city": "P"
+    }
+
+    df = fetch_data(sql=SQLS_STMT_PATH / "get_wms_customer_template.sql")
+    write_to_template(template_path=TEMPALTE_PATH / "customer_template.xlsx", df=df, columns_mapping=columns_mapping, startrow=3)
+
+def write_customergroup_template():
+    columns_mapping = {
+        "groupcode": "A",
+        "groupname": "B"
+    }
+    df = fetch_data(sql=SQLS_STMT_PATH / "get_wms_customergroup_template.sql")
+    write_to_template(template_path=TEMPALTE_PATH / "customer_group_template.xlsx", df=df, columns_mapping=columns_mapping, startrow=2)
+
 def main():
     create_path(path_to_check=[UD_FILE_PATH, UD_SAP_PATH])
     choice = questionary.select(
@@ -229,7 +286,9 @@ def main():
         choices=[
             questionary.Choice("Lấy dữ liệu từ SAP", value=update_from_sap_file),
             questionary.Choice("Lấy dữ liệu từ file", value=update_from_file),
-            questionary.Choice("Lọc dữ liệu tỉnh thành", value=batch_create_terrirory)
+            questionary.Choice("Lọc dữ liệu tỉnh thành", value=batch_create_terrirory),
+            questionary.Choice("In template khách hàng", value=write_customer_template),
+            questionary.Choice("In template nhóm khách hàng", value=write_customergroup_template)
         ]
     ).ask()
 

@@ -1,0 +1,1 @@
+SELECT * FROM wh.wms_customers_group
