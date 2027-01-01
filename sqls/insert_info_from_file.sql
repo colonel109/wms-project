@@ -1,10 +1,9 @@
--- Cập nhật thông tin điểm giao thông qua file
 UPDATE wh.location_code AS lc
 SET 
-    location_name = usif.location_name,
-    location_address = usif.location_address,
-    ward = usif.ward,
-    district = usif.district,
-    city = usif.city
+    location_name = COALESCE(usif.location_name, lc.location_name),
+    location_address = COALESCE(usif.location_address, lc.location_address),
+    ward = COALESCE(usif.ward, lc.ward),
+    district = COALESCE(usif.district, lc.district),
+    city = COALESCE(usif.city, lc.city)
 FROM wh.update_storecode_info_file AS usif 
 WHERE lc.id = CAST(usif.id AS INT);
