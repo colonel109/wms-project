@@ -37,11 +37,14 @@ def get_file(data_path):
     selected_file = file_list[0]
     return selected_file
     
-def read_excel(file_path: Path, rename_dict: dict):
+def read_excel(file_path: Path, rename_dict: dict, sheetname):
     if not file_path.is_file():
         return
 
-    df = pd.read_excel(file_path, dtype="string")
+    if not sheetname:
+        sheetname = pd.ExcelFile(file_path).sheet_names[0]
+
+    df = pd.read_excel(file_path, dtype="string", sheet_name=sheetname)
     df = df[rename_dict.keys()]
 
     print(df.columns)
@@ -113,7 +116,7 @@ def update_from_file():
         "district": "district",
         "city": "city"
     }
-    df=read_excel(file, rename_dict=rename_dict)
+    df=read_excel(file, rename_dict=rename_dict, sheetname="update")
     import_to_db(df, tablename="update_storecode_info_file", con=conn)
     sql_exec(
         sql_path= BASE_PATH / "sqls" / "insert_info_from_file.sql"
