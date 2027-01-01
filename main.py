@@ -37,8 +37,8 @@ def get_file(data_path):
     selected_file = file_list[0]
     return selected_file
     
-def read_excel(file_path: Path, rename_dict: dict, sheetname):
-    if not file_path.is_file():
+def read_excel(file_path: Path, rename_dict: dict, sheetname=None):
+    if not file_path:
         return
 
     if not sheetname:
@@ -46,9 +46,6 @@ def read_excel(file_path: Path, rename_dict: dict, sheetname):
 
     df = pd.read_excel(file_path, dtype="string", sheet_name=sheetname)
     df = df[rename_dict.keys()]
-
-    print(df.columns)
-
 
     df = df.rename(columns=rename_dict)
     return df
@@ -74,7 +71,7 @@ def sql_exec(sql_path: Path):
 
     with con.cursor() as cur:
         cur.execute(sql_stmt)
-
+        con.commit()
     con.close()
     cur.close()
 
@@ -133,20 +130,19 @@ def fetch_data(sql:str, con):
 def batch_create_terrirory():
     sql_stmt = """
         select * from wh.location_code lc
-        join main.business_partner_group ON lc.
-        where lc.location_address is not null and city is null    
+        where lc.location_address is not null and city is null
     """
 
     df = fetch_data(sql_stmt, con=psyconn)
 
 
-    provinces = {'Hà Nội': ['Hà Nội', 'Sóc Sơn', 'Nam Từ Liêm', 'Ba Vì', 'Đan Phượng'],
+    provinces = {'Hà Nội': ['Hà Nội', 'Sóc Sơn', 'Nam Từ Liêm', 'Ba Vì', 'Đan Phượng', 'Ha Noi', 'TP HN', 'Thanh pho Ha Noi', 'Hà Nôi'],
     'Hà Tây': ['Hà Tây'],
     'Vĩnh Phúc': ['Vĩnh Phúc', 'Vĩnh Tường'],
     'Bắc Ninh': ['Bắc Ninh'],
     'Quảng Ninh': ['Quảng Ninh', 'Quảng Ninh'],
     'Hải Dương': ['Hải Dương'],
-    'Hải Phòng': ['Hải Phòng'],
+    'Hải Phòng': ['Hải Phòng', 'Thành phố Hải Phòng'],
     'Hưng Yên': ['Hưng Yên'],
     'Thái Bình': ['Thái Bình'],
     'Hà Nam': ['Hà Nam'],
@@ -158,7 +154,7 @@ def batch_create_terrirory():
     'Tuyên Quang': ['Tuyên Quang'],
     'Lào Cai': ['Lào Cai'],
     'Yên Bái': ['Yên Bái'],
-    'Thái Nguyên': ['Thái Nguyên'],
+    'Thái Nguyên': ['Thái Nguyên', 'Tinh Thai Nguyen'],
     'Lạng Sơn': ['Lạng Sơn'],
     'Bắc Giang': ['Bắc Giang'],
     'Phú Thọ': ['Phú Thọ'],
@@ -223,6 +219,7 @@ def batch_create_terrirory():
     df["extracted_city"] = df["extracted_city"].replace(
         replace_dict
     )
+    df.to_excel("test.xlsx")
     
 
 def main():
@@ -231,7 +228,8 @@ def main():
         "Chọn tiến trình",
         choices=[
             questionary.Choice("Lấy dữ liệu từ SAP", value=update_from_sap_file),
-            questionary.Choice("Lấy dữ liệu từ file", value=update_from_file)
+            questionary.Choice("Lấy dữ liệu từ file", value=update_from_file),
+            questionary.Choice("Lọc dữ liệu tỉnh thành", value=batch_create_terrirory)
         ]
     ).ask()
 

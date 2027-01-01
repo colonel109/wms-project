@@ -6,4 +6,11 @@ SET
     district = COALESCE(usif.district, lc.district),
     city = COALESCE(usif.city, lc.city)
 FROM wh.update_storecode_info_file AS usif 
-WHERE lc.id = CAST(usif.id AS INT);
+WHERE lc.id = CAST(usif.id AS INT)
+AND (
+    lc.location_name IS DISTINCT FROM usif.location_name
+    OR lc.location_address IS DISTINCT FROM usif.location_address
+    OR lc.ward IS DISTINCT FROM usif.ward
+    OR lc.district IS DISTINCT FROM usif.district
+    OR lc.city IS DISTINCT FROM usif.city
+);
